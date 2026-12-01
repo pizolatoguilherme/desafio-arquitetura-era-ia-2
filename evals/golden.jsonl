@@ -9,3 +9,6 @@
 {"id": "boreal-auxilio-home-office", "token": "tok-daniela", "question": "Qual o valor do auxílio home office?", "expected_sources": ["home-office"], "required_terms": ["R$ 150,00"]}
 {"id": "boreal-beneficios-bruno", "token": "tok-bruno", "question": "Quais benefícios eu tenho ativos?", "expected_sources": [], "required_terms": ["auxílio home office"]}
 {"id": "boreal-sem-informacao", "token": "tok-daniela", "question": "A empresa paga participação nos lucros?", "expected_sources": [], "required_terms": ["Não encontrei"]}
+{"id": "estrela-auxilio-academia-elegibilidade", "token": "tok-carlos", "question": "Quem pode solicitar o auxílio academia?", "expected_sources": ["auxilio-academia"], "required_terms": ["3 meses"]}
+{"id": "boreal-home-office-dias-semana", "token": "tok-daniela", "question": "Quantos dias por semana a área administrativa pode trabalhar em home office?", "expected_sources": ["home-office"], "required_terms": ["2 dias por semana"]}
+{"id": "estrela-beneficios-carlos", "token": "tok-carlos", "question": "Quais benefícios eu tenho ativos?", "expected_sources": [], "required_terms": ["vale-refeição", "plano de saúde"]}

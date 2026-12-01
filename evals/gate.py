@@ -27,7 +27,7 @@ ROOT = Path(__file__).resolve().parent.parent
 BASELINE = ROOT / "evals" / "baselines" / "v1-baseline.json"
 LATEST = ROOT / "evals" / "reports" / "latest.json"
 
-LABEL = {"pass": "PASS", "fail": "FAIL", "error": "ERROR", None: "—"}
+LABEL = {"pass": "PASS", "fail": "FAIL", "error": "ERROR", None: "NOVO"}  # None = item sem estado na baseline
 
 
 def load(path: Path, what: str) -> dict:

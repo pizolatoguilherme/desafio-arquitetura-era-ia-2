@@ -1,6 +1,6 @@
 import json
 import logging
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, contextmanager
 
 from fastapi import FastAPI, Header, HTTPException
 
@@ -15,7 +15,8 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name
 async def lifespan(_: FastAPI):
     telemetry.setup()
     db.init()
-    knowledge.seed()
+    with telemetry.tracer.start_as_current_span("knowledge.seed"):
+        knowledge.seed()
     yield
 
 
@@ -123,6 +124,24 @@ def ask(body: AskRequest,
         return finish(response, "model")
 
 
+@contextmanager
+def _document_span(name: str, tenant_id: str, doc_id: str):
+    """Span raiz das rotas de documentos: o reindex (embeddings) fica dentro dele, não solto no Jaeger.
+    Só metadados: nenhum conteúdo de documento vai para o trace. 404/422 são respostas de negócio, não erro."""
+    with telemetry.tracer.start_as_current_span(name, record_exception=False,
+                                                set_status_on_exception=False) as span:
+        span.set_attribute("app.tenant_id", tenant_id)
+        span.set_attribute("app.doc_id", doc_id)
+        yield span
+
+
+def _traced_reindex(span, tenant_id: str) -> dict:
+    summary = knowledge.reindex(tenant_id)
+    span.set_attribute("app.reindex.indexed", len(summary["indexed"]))
+    span.set_attribute("app.reindex.removed", len(summary["removed"]))
+    return summary
+
+
 @app.get("/admin/documents")
 def list_documents(x_tenant_id: str | None = Header(default=None), x_role: str | None = Header(default=None)):
     tenant_id = require_tenant(x_tenant_id)
@@ -136,14 +155,16 @@ def publish_document(body: DocumentRequest,
                      x_role: str | None = Header(default=None)):
     tenant_id = require_tenant(x_tenant_id)
     require_hr(x_role)
-    # Defesa na publicação (ADR 0004): conteúdo invisível ou dirigido ao modelo não entra na base.
-    refused = guard.check_document(body.title, body.content)
-    if refused:
-        logging.getLogger("assistant.guard").warning("documento recusado tenant=%s doc_id=%s motivo=%s",
-                                                     tenant_id, body.doc_id, refused)
-        raise HTTPException(status_code=422, detail=f"documento recusado: {refused}")
-    knowledge.upsert_document(tenant_id, body.doc_id, body.title, body.content)
-    return {"doc_id": body.doc_id, "reindex": knowledge.reindex(tenant_id)}
+    with _document_span("documents.publish", tenant_id, body.doc_id) as span:
+        # Defesa na publicação (ADR 0004): conteúdo invisível ou dirigido ao modelo não entra na base.
+        refused = guard.check_document(body.title, body.content)
+        span.set_attribute("app.guard.refused", refused or "")
+        if refused:
+            logging.getLogger("assistant.guard").warning("documento recusado tenant=%s doc_id=%s motivo=%s",
+                                                         tenant_id, body.doc_id, refused)
+            raise HTTPException(status_code=422, detail=f"documento recusado: {refused}")
+        knowledge.upsert_document(tenant_id, body.doc_id, body.title, body.content)
+        return {"doc_id": body.doc_id, "reindex": _traced_reindex(span, tenant_id)}
 
 
 @app.delete("/admin/documents/{doc_id}")
@@ -152,6 +173,9 @@ def revoke_document(doc_id: str,
                     x_role: str | None = Header(default=None)):
     tenant_id = require_tenant(x_tenant_id)
     require_hr(x_role)
-    if not knowledge.delete_document(tenant_id, doc_id):
-        raise HTTPException(status_code=404, detail="documento não encontrado")
-    return {"doc_id": doc_id, "reindex": knowledge.reindex(tenant_id)}
+    with _document_span("documents.delete", tenant_id, doc_id) as span:
+        found = knowledge.delete_document(tenant_id, doc_id)
+        span.set_attribute("app.document.found", found)
+        if not found:
+            raise HTTPException(status_code=404, detail="documento não encontrado")
+        return {"doc_id": doc_id, "reindex": _traced_reindex(span, tenant_id)}

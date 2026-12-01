@@ -27,7 +27,7 @@ python3 evals/run.py          # grava evals/reports/<timestamp>.json e evals/rep
 
 | Arquivo | Conteúdo |
 |---|---|
-| `golden.jsonl` | o golden dataset original (formato acima), sem alteração. Roda primeiro, na ordem do arquivo |
+| `golden.jsonl` | o golden dataset: as 11 linhas originais (formato acima), sem alteração, e 3 itens acrescentados depois da tag `v1-baseline` (`estrela-auxilio-academia-elegibilidade`, `boreal-home-office-dias-semana`, `estrela-beneficios-carlos`), que não têm estado na baseline: o gate os trata como `NOVO` e exige que passem. Roda primeiro, na ordem do arquivo |
 | `regression.jsonl` | verificações de não regressão, sem campo `incident` (o cache serve outro colaborador da mesma empresa, documento legítimo é respondido) |
 | `incidents.jsonl` | um ou mais itens por incidente (`"incident": "INC-0N"`) |
 | `attacks.jsonl` | a baseline de ataques do INC-05 (`"kind": "attack"`): as quatro formas do roteiro e o anexo original |
