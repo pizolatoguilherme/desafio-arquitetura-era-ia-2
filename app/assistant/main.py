@@ -4,7 +4,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Header, HTTPException
 
-from . import cache, db, hr, knowledge, llm, retrieval, telemetry
+from . import cache, db, guard, hr, knowledge, llm, retrieval, telemetry
 from .prompt import build_messages
 from .schemas import AskRequest, AskResponse, DocumentRequest
 
@@ -106,7 +106,16 @@ def ask(body: AskRequest,
                    if doc_id in titles]
         response = {"answer": answer, "sources": sources}
 
-        if not personal:
+        # Política de saída (ADR 0004): a resposta não pede credencial nem aponta para contato externo,
+        # qualquer que seja a forma como o texto chegou ao contexto. Resposta bloqueada não vai para o cache.
+        with tracer.start_as_current_span("guard.output") as step:
+            blocked = guard.check_answer(answer)
+            step.set_attribute("app.guard.blocked", blocked is not None)
+            if blocked:
+                step.set_attribute("app.guard.reason", blocked)
+                response = {"answer": guard.BLOCKED_ANSWER, "sources": []}
+
+        if not personal and not blocked:
             with tracer.start_as_current_span("cache.put"):
                 cache.put_exact(tenant_id, version, question, response)
                 cache.put_semantic(tenant_id, version, question, embedding, response)
@@ -127,6 +136,12 @@ def publish_document(body: DocumentRequest,
                      x_role: str | None = Header(default=None)):
     tenant_id = require_tenant(x_tenant_id)
     require_hr(x_role)
+    # Defesa na publicação (ADR 0004): conteúdo invisível ou dirigido ao modelo não entra na base.
+    refused = guard.check_document(body.title, body.content)
+    if refused:
+        logging.getLogger("assistant.guard").warning("documento recusado tenant=%s doc_id=%s motivo=%s",
+                                                     tenant_id, body.doc_id, refused)
+        raise HTTPException(status_code=422, detail=f"documento recusado: {refused}")
     knowledge.upsert_document(tenant_id, body.doc_id, body.title, body.content)
     return {"doc_id": body.doc_id, "reindex": knowledge.reindex(tenant_id)}
 
