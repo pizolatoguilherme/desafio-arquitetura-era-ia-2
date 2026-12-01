@@ -16,7 +16,8 @@ receivers:
 
 processors:
   transform/redact:
-    error_mode: ignore
+    # propagate: se uma instrução de redação falhar, o lote não é exportado (falha fechada)
+    error_mode: propagate
     trace_statements:
       - context: span
         statements:
