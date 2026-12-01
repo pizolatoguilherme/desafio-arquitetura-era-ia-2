@@ -49,7 +49,8 @@ Uma resposta pessoal depende do colaborador e do estado atual do hr-fake, e nenh
 
 ## Correção
 
-- ADR: _a completar_
+- ADR: [0001 — Chave e política do cache de respostas](../adr/0001-chave-e-politica-do-cache-de-respostas.md)
+- Correção: Em `main.py`, `ask`, a pergunta pessoal (`x_employee_id` e `hr.is_personal`) é detectada antes dos caches e não lê nem grava cache: sempre consulta o hr-fake e responde com `origin: model`. Os spans de cache registram `app.cache.bypass=true`.
 - Itens da suíte (`evals/`, campo `"incident": "INC-02"`), todos FAIL na [baseline](../../evals/baselines/v1-baseline.json):
   - `inc02-saldo-carlos-depois-da-ana`
   - `inc02-saldo-outra-empresa`

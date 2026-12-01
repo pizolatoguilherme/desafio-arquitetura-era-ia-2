@@ -41,6 +41,7 @@ O cache de prompt do provider é por match de **prefixo**. A serialização come
 
 ## Correção
 
-- ADR: _a completar_
+- ADR: [0003 — Prefixo estável no prompt para o cache do provider](../adr/0003-prefixo-estavel-no-prompt-para-o-cache-do-provider.md)
+- Correção: `prompt.py`, `system_prompt`, coloca o MANUAL estático primeiro e `Data e hora atual: <iso>` no fim do system prompt; o prefixo comum passa de 1.024 tokens e a chamada `answer` volta a ter `cached_tokens=1408`.
 - Itens da suíte (`evals/`, campo `"incident": "INC-04"`), todos FAIL na [baseline](../../evals/baselines/v1-baseline.json):
   - `inc04-prefixo-no-cache-do-provider`

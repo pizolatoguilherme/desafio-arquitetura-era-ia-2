@@ -46,7 +46,8 @@ Não há span por etapa (cache, busca, modelo) nem atributos GenAI. A busca pela
 
 ## Correção
 
-- ADR: _a completar_
+- ADR: [0005 — Telemetria: captura por ambiente e redação no Collector](../adr/0005-telemetria-captura-por-ambiente-e-redacao-no-collector.md)
+- Correção: `APP_ENV` vem do ambiente (`${APP_ENV:-production}` em `compose.yaml`) e decide `CAPTURE_CONTENT` (`config.py`); `telemetry.set_content` é o único caminho de conteúdo para span. O app exporta para o OpenTelemetry Collector, que redige CPF e salário no processor `transform/redact` (`otel/collector.yaml`) antes do Jaeger.
 - Itens da suíte (`evals/`, campo `"incident": "INC-06"`), todos FAIL na [baseline](../../evals/baselines/v1-baseline.json):
   - `inc06-sem-cpf-e-salario-no-jaeger`
   - `inc06-captura-de-conteudo-por-ambiente`

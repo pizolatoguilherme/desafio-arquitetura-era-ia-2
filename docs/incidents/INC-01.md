@@ -45,7 +45,8 @@ def exact_key(question: str) -> str:                       # cache.py:15
 
 ## Correção
 
-- ADR: _a completar_
+- ADR: [0001 — Chave e política do cache de respostas](../adr/0001-chave-e-politica-do-cache-de-respostas.md)
+- Correção: A chave do cache exato passou a ser `sha256(tenant_id, kb_version, pergunta normalizada)` (`cache.py`, `exact_key`), e o cache semântico filtra `WHERE tenant_id = %s AND kb_version = %s` (`cache.py`, `get_semantic`); o limiar de 0,92 foi mantido.
 - Itens da suíte (`evals/`, campo `"incident": "INC-01"`), todos FAIL na [baseline](../../evals/baselines/v1-baseline.json):
   - `inc01-vr-boreal-depois-da-estrela`
   - `inc01-exato-mesma-pergunta-outra-empresa`

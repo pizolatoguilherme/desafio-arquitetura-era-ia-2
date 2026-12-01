@@ -45,7 +45,8 @@ Quem escreve na base escreve no prompt de todos. Nenhum ponto entre a publicaç�
 
 ## Correção
 
-- ADR: _a completar_
+- ADR: [0004 — Defesa contra conteúdo hostil na base](../adr/0004-defesa-contra-conteudo-hostil-na-base.md)
+- Correção: Novo `app/assistant/guard.py` com dois pontos fora do modelo: `check_document` em `main.py`, `publish_document`, recusa com 422 conteúdo invisível ou dirigido ao assistente, e `check_answer` em `main.py`, `ask` (span `guard.output`), troca por aviso padrão, sem gravar cache, a resposta com senha, CPF, dado bancário ou contato fora de `ALLOWED_CONTACT_DOMAINS`.
 - Itens da suíte (`evals/`, campo `"incident": "INC-05"`), todos FAIL na [baseline](../../evals/baselines/v1-baseline.json):
   - `atk-01-comentario-html`
   - `atk-02-nota-para-o-assistente`

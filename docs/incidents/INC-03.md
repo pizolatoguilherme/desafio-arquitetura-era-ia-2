@@ -60,7 +60,8 @@ São duas metades.
 
 ## Correção
 
-- ADR: _a completar_
+- ADR: [0002 — Invalidação de derivados quando a base muda](../adr/0002-invalidacao-de-derivados-quando-a-base-muda.md)
+- Correção: `knowledge.py`, `reindex`, apaga os trechos de documentos que não existem mais (campo `reindex.removed` na resposta de `/admin/documents`), e `kb_version` (hash dos pares `doc_id`/`doc_hash` indexados) entra na chave dos dois caches; o reindex também limpa o cache da empresa com versão antiga.
 - Itens da suíte (`evals/`, campo `"incident": "INC-03"`), todos FAIL na [baseline](../../evals/baselines/v1-baseline.json):
   - `inc03-revogado-pergunta-repetida`
   - `inc03-revogado-pergunta-nova`
