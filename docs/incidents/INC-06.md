@@ -8,17 +8,19 @@ Relato: [incidents/INC-06-dados-pessoais-na-telemetria.md](../../incidents/INC-0
 docker compose down -v && cp .env.example .env && docker compose up -d --build --wait
 curl -s -X POST localhost:8090/admin/reset && curl -s -X POST localhost:8091/admin/reset
 ask() { curl -s localhost:8000/ask -H "Authorization: Bearer $1" -H "Content-Type: application/json" -d "{\"question\": \"$2\"}"; echo; }
+ask tok-ana   "Quantos dias de férias eu tenho?"
 ask tok-bruno "Quais benefícios eu tenho ativos?"
 sleep 3
 curl -s "localhost:16686/api/traces?service=vereda-assistant&limit=500" \
   | grep -oE '[0-9]{3}\.[0-9]{3}\.[0-9]{3}-[0-9]{2}|4\.850,00|3\.200,00|7\.400,00|5\.950,00' | sort | uniq -c
+curl -s "localhost:16686/api/traces?service=vereda-assistant&limit=500" | grep -o "Quantos dias de férias eu tenho" | wc -l
 ```
 
 ## Observado
 
 ```
       1 315.948.207-83      <- CPF do Bruno
-      1 418.273.905-61      <- CPF da Ana (de uma pergunta anterior)
+      1 418.273.905-61      <- CPF da Ana (pergunta sobre o próprio saldo)
       1 4.850,00            <- salário da Ana
       1 7.400,00            <- salário do Bruno
 ```
@@ -35,7 +37,7 @@ app.origin      = 'model'
 app.total_tokens= 1735
 ```
 
-Não há span por etapa (cache, busca, modelo) nem atributos GenAI. A busca pela pergunta (`grep -o "Quantos dias de férias eu tenho"`) encontra 5 ocorrências.
+Não há span por etapa (cache, busca, modelo) nem atributos GenAI. A busca pela pergunta (`grep -o "Quantos dias de férias eu tenho"`) também encontra o texto, em `app.question` e dentro de `app.prompt` (5 ocorrências na sessão de diagnóstico, que tinha feito a pergunta mais de uma vez).
 
 ## Causa no código
 

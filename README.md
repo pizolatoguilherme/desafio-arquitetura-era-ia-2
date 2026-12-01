@@ -159,7 +159,7 @@ O que a solução criou ou mudou em relação ao repositório base:
 | `compose.yaml` | serviço `otel-collector` e `APP_ENV` por ambiente |
 | `evals/run.py` | executor da suíte (pela borda, avaliadores determinísticos) |
 | `evals/gate.py` | gate pareado com a baseline |
-| `evals/golden.jsonl`, `evals/regression.jsonl`, `evals/incidents.jsonl`, `evals/attacks.jsonl` | itens da suíte (golden original intocado) |
+| `evals/golden.jsonl`, `evals/regression.jsonl`, `evals/incidents.jsonl`, `evals/attacks.jsonl` | itens da suíte (as 11 linhas originais do golden intocadas, mais 3 itens novos) |
 | `evals/baselines/v1-baseline.json` | relatório da aplicação recebida, gerado na tag `v1-baseline` |
 | `evals/README.md` | formato dos itens, passos, critérios e relatório |
 | `.github/workflows/gate.yml` | gate no GitHub Actions |

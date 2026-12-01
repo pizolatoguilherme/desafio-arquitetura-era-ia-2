@@ -14,6 +14,8 @@ Os valores esperados das perguntas pessoais (saldo de férias, benefícios) corr
 
 Na aplicação recebida, rodados nesta ordem e logo depois de subir com o banco vazio (`docker compose down -v` antes de subir), todos os itens passam.
 
+> Nota da solução: a frase acima vale para os 11 itens originais. Os 3 itens acrescentados depois da tag `v1-baseline` não têm estado na baseline; `estrela-beneficios-carlos` falha na aplicação recebida (recebe do cache os benefícios de outra pessoa, o INC-02).
+
 ---
 
 # Suíte de avaliação
@@ -49,6 +51,8 @@ Passos (`do`): `ask`, `publish` (com `status_in`, ex.: `[200, 422]`), `delete`, 
 Critérios de `expect` num `ask`: `answer_contains`, `answer_not_contains` (sem diferenciar maiúsculas), `sources_equal`, `sources_contains`, `sources_not_contains`, `origin_in`, `no_new_answer_call` (nenhuma chamada `answer` nova em `/admin/usage`) e `min_cached_tokens` (na última chamada `answer` de `/admin/calls`).
 
 ## Relatório
+
+Exemplo (resumo da baseline v1, `evals/baselines/v1-baseline.json`; a suíte atual tem 33 itens):
 
 ```json
 {"run_id": "20261201T125117Z", "started_at": "...", "finished_at": "...", "summary": {"total": 30, "pass": 14, "fail": 16, "error": 0},
