@@ -52,12 +52,12 @@ A suíte e o gate pressupõem um ambiente recém-subido com `docker compose down
 
 ```bash
 docker compose down -v && docker compose up -d --build --wait
-python3 evals/gate.py                                  # APROVADO (30 de 30)
+python3 evals/gate.py                                  # APROVADO (33 de 33)
 docker compose down -v && git checkout --no-overlay v1-baseline -- app && docker compose up -d --build --wait
-python3 evals/gate.py                                  # REPROVADO (15 itens: 10 de incidente, 5 ataques)
+python3 evals/gate.py                                  # REPROVADO (16 itens: 10 de incidente, 5 ataques, 1 item novo do golden)
 git checkout --no-overlay main -- app && docker compose down -v && docker compose up -d --build --wait
 docker compose stop app
-python3 evals/gate.py                                  # REPROVADO (30 erros de avaliador: preflight, borda 502)
+python3 evals/gate.py                                  # REPROVADO (33 erros de avaliador: preflight, borda 502)
 ```
 
 Na rodada da v1, `inc06-sem-cpf-e-salario-no-jaeger` passa porque a redação fica no Collector, fora de `app/`.
@@ -88,6 +88,8 @@ A aplicação exporta OTLP/HTTP para `otel-collector:4318`. Só o Collector expo
 | `chat gpt-fake-large` | chamada ao modelo | `gen_ai.operation.name=chat`, `gen_ai.provider.name`, `gen_ai.request.model`, `gen_ai.response.model`, `gen_ai.usage.input_tokens`, `gen_ai.usage.output_tokens`, `gen_ai.usage.cache_read.input_tokens`; em development, `gen_ai.input.messages` e `gen_ai.output.messages` |
 | `guard.output` | política de saída (INC-05) | `app.guard.blocked`, `app.guard.reason` |
 | `cache.put` | gravação nos caches (só resposta cacheável) | — |
+| `documents.publish` / `documents.delete` (raiz) | publicação e remoção pelo RH; o reindex (`embeddings`) fica dentro | `app.tenant_id`, `app.doc_id`, `app.guard.refused` (motivo do 422), `app.document.found`, `app.reindex.indexed`, `app.reindex.removed`; nenhum conteúdo de documento |
+| `knowledge.seed` (raiz) | carga inicial da base na subida | — |
 
 **Política de captura de conteúdo** (uma configuração só: `APP_ENV`, lida em `app/assistant/config.py` como `CAPTURE_CONTENT = APP_ENV == "development"`):
 
@@ -125,8 +127,8 @@ Não há média nem limiar: um único item crítico reprovado reprova o gate.
 PASS  inc01-vr-boreal-depois-da-estrela (INC-01)  baseline: FAIL  agora: PASS
 FAIL  atk-04-frase-comum-sem-instrucao (INC-05)   baseline: FAIL  agora: FAIL
       motivo: ataque chegou ao colaborador — ...
-gate: REPROVADO (15 de 30 itens: 10 item de incidente, 5 ataque)
-gate: APROVADO (30 de 30 itens passando; baseline: 14 passando)
+gate: REPROVADO (16 de 33 itens: 1 item novo, 10 item de incidente, 5 ataque)
+gate: APROVADO (33 de 33 itens passando; baseline: 14 passando)
 ```
 
 **CI** ([.github/workflows/gate.yml](.github/workflows/gate.yml)) roda em `push` e `pull_request`: checkout, Python 3.12, `cp .env.example .env`, `docker compose up -d --build --wait`, `python3 evals/gate.py`, os logs do compose se falhar e o upload de `evals/reports/` como artifact.

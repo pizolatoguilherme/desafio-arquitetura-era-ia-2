@@ -28,7 +28,7 @@ O serviço `otel-collector` (`otel/opentelemetry-collector-contrib:0.140.0`) exi
 
 ## Consequências
 
-- Melhor: production sem conteúdo; development útil ao suporte e sem CPF/salário legíveis. Spans por etapa com GenAI semantic conventions (`chat gpt-fake-large`, `embeddings text-embedding-fake`, `cache.*`, `retrieval.search`, `hr.get_employee`, `guard.output`).
+- Melhor: production sem conteúdo; development útil ao suporte e sem CPF/salário legíveis. Spans por etapa com GenAI semantic conventions (`chat gpt-fake-large`, `embeddings text-embedding-fake`, `cache.*`, `retrieval.search`, `hr.get_employee`, `guard.output`). As rotas de documentos e a carga inicial abrem spans raiz próprios (`documents.publish`, `documents.delete`, `knowledge.seed`), só com metadados, para o reindex não aparecer como traces soltos.
 - Pior: mais um serviço a operar; se o Collector cair, os traces se perdem (o app não cai).
 - Residual: CPF e salário continuam indo ao provider no bloco do colaborador (minimização não feita; o provider é a fronteira seguinte); `app.employee_id` (pseudônimo) vai ao trace; a regex de salário depende do rótulo.
 
