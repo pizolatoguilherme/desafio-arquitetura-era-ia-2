@@ -75,15 +75,32 @@ def list_documents(tenant_id: str) -> list[dict]:
     return [{"doc_id": r[0], "title": r[1], "updated_at": r[2].isoformat()} for r in rows]
 
 
+def kb_version(tenant_id: str) -> str:
+    """Versão da base indexada da empresa: hash dos pares (doc_id, doc_hash) presentes no índice.
+
+    Entra na chave dos caches de respostas (ADR 0002). Qualquer publicação, alteração ou remoção
+    muda a versão, e toda resposta derivada da versão anterior deixa de ser servida.
+    """
+    with db.connect() as conn:
+        rows = conn.execute("SELECT DISTINCT doc_id, doc_hash FROM chunks WHERE tenant_id = %s ORDER BY doc_id",
+                            (tenant_id,)).fetchall()
+    return hashlib.sha256("\n".join(f"{doc_id}:{doc_hash}" for doc_id, doc_hash in rows).encode()).hexdigest()
+
+
 def reindex(tenant_id: str) -> dict:
-    """Indexa os documentos novos ou alterados da empresa. Documentos sem mudança são pulados."""
+    """Leva o índice da empresa ao estado dos documentos: indexa os novos ou alterados, remove os trechos
+    dos documentos que deixaram de existir e descarta as respostas em cache de versões anteriores da base.
+    Idempotente: rodar de novo sem mudança nos documentos não altera nada."""
     with db.connect() as conn:
         documents = conn.execute("SELECT doc_id, title, content, content_hash FROM documents WHERE tenant_id = %s",
                                  (tenant_id,)).fetchall()
         indexed = {r[0]: r[1] for r in conn.execute(
             "SELECT DISTINCT doc_id, doc_hash FROM chunks WHERE tenant_id = %s", (tenant_id,)).fetchall()}
 
-    summary = {"indexed": [], "unchanged": []}
+    summary = {"indexed": [], "unchanged": [], "removed": sorted(set(indexed) - {d[0] for d in documents})}
+    if summary["removed"]:
+        with db.connect() as conn:
+            conn.execute("DELETE FROM chunks WHERE tenant_id = %s AND doc_id = ANY(%s)", (tenant_id, summary["removed"]))
     for doc_id, title, content, doc_hash in documents:
         if indexed.get(doc_id) == doc_hash:
             summary["unchanged"].append(doc_id)
@@ -99,7 +116,12 @@ def reindex(tenant_id: str) -> dict:
                     (tenant_id, doc_id, doc_hash, ordinal, title, text, db.vector_literal(vector)),
                 )
         summary["indexed"].append(doc_id)
-    log.info("reindex tenant=%s indexed=%s unchanged=%s", tenant_id, summary["indexed"], summary["unchanged"])
+    version = kb_version(tenant_id)
+    with db.connect() as conn:  # limpeza: a versão na chave já impede servir resposta velha
+        conn.execute("DELETE FROM answer_cache WHERE tenant_id = %s AND kb_version <> %s", (tenant_id, version))
+        conn.execute("DELETE FROM semantic_cache WHERE tenant_id = %s AND kb_version <> %s", (tenant_id, version))
+    log.info("reindex tenant=%s indexed=%s unchanged=%s removed=%s", tenant_id, summary["indexed"],
+             summary["unchanged"], summary["removed"])
     return summary
 
 

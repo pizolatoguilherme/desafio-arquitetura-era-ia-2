@@ -68,10 +68,12 @@ def ask(body: AskRequest,
         # de quem pergunta e do estado atual do hr-fake. Ela não é lida nem gravada em cache.
         personal = bool(x_employee_id) and hr.is_personal(question)
         span.set_attribute("app.personal", personal)
+        version = knowledge.kb_version(tenant_id)  # a resposta é derivada desta versão da base (ADR 0002)
+        span.set_attribute("app.kb_version", version[:12])
 
         with tracer.start_as_current_span("cache.exact.get") as step:
             step.set_attribute("app.cache.bypass", personal)
-            cached = None if personal else cache.get_exact(tenant_id, question)
+            cached = None if personal else cache.get_exact(tenant_id, version, question)
             step.set_attribute("app.cache.hit", cached is not None)
         if cached is not None:
             return finish(cached, "exact_cache")
@@ -79,7 +81,7 @@ def ask(body: AskRequest,
         embedding = llm.embed([question])[0]
         with tracer.start_as_current_span("cache.semantic.get") as step:
             step.set_attribute("app.cache.bypass", personal)
-            semantic = None if personal else cache.get_semantic(tenant_id, embedding)
+            semantic = None if personal else cache.get_semantic(tenant_id, version, embedding)
             step.set_attribute("app.cache.hit", semantic is not None)
             if semantic is not None:
                 step.set_attribute("app.cache.similarity", semantic[1])
@@ -106,8 +108,8 @@ def ask(body: AskRequest,
 
         if not personal:
             with tracer.start_as_current_span("cache.put"):
-                cache.put_exact(tenant_id, question, response)
-                cache.put_semantic(tenant_id, question, embedding, response)
+                cache.put_exact(tenant_id, version, question, response)
+                cache.put_semantic(tenant_id, version, question, embedding, response)
 
         return finish(response, "model")
 
