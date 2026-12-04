@@ -19,7 +19,8 @@ def normalize(question: str) -> str:
 
 
 def exact_key(tenant_id: str, kb_version: str, question: str) -> str:
-    return hashlib.sha256(f"{tenant_id}\n{kb_version}\n{normalize(question)}".encode()).hexdigest()
+    # DEMO: correção do INC-01 desfeita de propósito (a chave volta a ser só a pergunta, como na v1)
+    return hashlib.sha256(normalize(question).encode()).hexdigest()
 
 
 def get_exact(tenant_id: str, kb_version: str, question: str) -> dict | None:
@@ -44,8 +45,8 @@ def get_semantic(tenant_id: str, kb_version: str, embedding: list[float]) -> tup
     with db.connect() as conn:
         row = conn.execute(
             "SELECT response, 1 - (embedding <=> %s::vector) AS similarity FROM semantic_cache "
-            "WHERE tenant_id = %s AND kb_version = %s ORDER BY embedding <=> %s::vector LIMIT 1",
-            (vector, tenant_id, kb_version, vector),
+            "ORDER BY embedding <=> %s::vector LIMIT 1",  # DEMO: sem filtro de empresa nem de versão (como na v1)
+            (vector, vector),
         ).fetchone()
     if row and row[1] >= config.SEMANTIC_CACHE_THRESHOLD:
         return row[0], float(row[1])
